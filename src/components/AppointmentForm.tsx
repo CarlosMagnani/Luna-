@@ -6,8 +6,13 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Banner, ConfirmSheet, EmptyState, Skeletons } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { fold, formatDuration, formatPrice } from "@/lib/format";
-import { clockOf, defaultStart, isoDateOf, todayIsoDate } from "@/lib/time";
+import { clockOf, clockStart, defaultStart, isoDateOf, todayIsoDate } from "@/lib/time";
 import type { Appointment, Client, Service } from "@/lib/types";
+
+function hhmm(value: string): string {
+  const match = value.trim().match(/^(\d{2}:\d{2})/);
+  return match ? match[1] : value;
+}
 
 export function AppointmentForm({
   mode,
@@ -30,12 +35,13 @@ export function AppointmentForm({
   const [clients, setClients] = useState<Client[] | null>(null);
   const [services, setServices] = useState<Service[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [clientId, setClientId] = useState(appointment?.clientId ?? initialClientId ?? "");
+  const [clientId, setClientId] = useState(initialClientId ?? appointment?.clientId ?? "");
   const [serviceId, setServiceId] = useState(appointment?.serviceId ?? "");
   const [date, setDate] = useState(appointment ? isoDateOf(appointment.startsAt) : initialDate || todayIsoDate());
-  const [start, setStart] = useState(
+  const initialStartValue = hhmm(
     appointment ? clockOf(appointment.startsAt) : initialStart || defaultStart(initialDate || todayIsoDate()),
   );
+  const [start, setStart] = useState(initialStartValue);
   const [picker, setPicker] = useState<"client" | "service" | null>(null);
   const [query, setQuery] = useState("");
   const [errors, setErrors] = useState<{ client?: string; service?: string; date?: string; start?: string }>({});
@@ -66,7 +72,12 @@ export function AppointmentForm({
 
   const dirty = useMemo(() => {
     if (mode === "create") {
-      return Boolean(clientId !== (initialClientId ?? "") || serviceId || date !== (initialDate || todayIsoDate()));
+      return Boolean(
+        clientId !== (initialClientId ?? "") ||
+          serviceId ||
+          date !== (initialDate || todayIsoDate()) ||
+          hhmm(start) !== initialStartValue,
+      );
     }
     if (!appointment) return false;
     return (
@@ -75,7 +86,7 @@ export function AppointmentForm({
       date !== isoDateOf(appointment.startsAt) ||
       start !== clockOf(appointment.startsAt)
     );
-  }, [mode, clientId, serviceId, date, start, appointment, initialClientId, initialDate]);
+  }, [mode, clientId, serviceId, date, start, appointment, initialClientId, initialDate, initialStartValue]);
 
   const filteredClients = useMemo(() => {
     if (!clients) return [];
@@ -91,13 +102,15 @@ export function AppointmentForm({
     if (!clientId) next.client = "Preencha Cliente.";
     if (!serviceId) next.service = "Preencha Serviço.";
     if (!date) next.date = "Preencha Data.";
+    const startValue = clockStart(start);
     if (!start) next.start = "Preencha Início.";
+    else if (!startValue) next.start = "Preencha Início.";
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length || !startValue) return;
     setSaving(true);
     setBanner(null);
     try {
-      const payload = { clientId, serviceId, date, start };
+      const payload = { clientId, serviceId, date, start: startValue };
       if (mode === "create") {
         await api("/api/appointments", { method: "POST", body: JSON.stringify(payload) });
       } else {
@@ -130,7 +143,11 @@ export function AppointmentForm({
     }
   }
 
-  const retorno = `/horarios/novo?data=${date}&inicio=${start}${clientId ? `&cliente=${clientId}` : ""}`;
+  const retorno =
+    mode === "edit" && appointment
+      ? `/horarios/${appointment.id}${clientId ? `?cliente=${clientId}` : ""}`
+      : `/horarios/novo?data=${date}&inicio=${hhmm(start)}${clientId ? `&cliente=${clientId}` : ""}`;
+  const firstRunReturn = `/horarios/novo?data=${date}&inicio=${hhmm(start)}`;
 
   if (loadError) {
     return (
@@ -157,7 +174,11 @@ export function AppointmentForm({
           <div />
         </header>
         <main className="page stack">
-          <EmptyState title="Cadastre uma cliente primeiro" actionHref="/clientes/nova" actionLabel="Nova cliente" />
+          <EmptyState
+            title="Cadastre uma cliente primeiro"
+            actionHref={`/clientes/nova?retorno=${encodeURIComponent(firstRunReturn)}`}
+            actionLabel="Nova cliente"
+          />
         </main>
       </>
     );
@@ -173,7 +194,11 @@ export function AppointmentForm({
           <div />
         </header>
         <main className="page stack">
-          <EmptyState title="Cadastre um serviço primeiro" actionHref="/servicos/novo" actionLabel="Novo serviço" />
+          <EmptyState
+            title="Cadastre um serviço primeiro"
+            actionHref={`/servicos/novo?retorno=${encodeURIComponent(firstRunReturn)}`}
+            actionLabel="Novo serviço"
+          />
         </main>
       </>
     );
@@ -225,8 +250,8 @@ export function AppointmentForm({
               id="inicio"
               type="time"
               step={900}
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
+              value={hhmm(start)}
+              onChange={(e) => setStart(hhmm(e.target.value))}
             />
             {errors.start ? <div className="error-text">{errors.start}</div> : null}
           </div>

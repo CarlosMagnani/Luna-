@@ -1,9 +1,10 @@
 "use client";
 
+import { Suspense } from "react";
 import { ServiceForm } from "@/components/ServiceForm";
 import { SessionExpired, Skeletons, useSessionGuard } from "@/components/ui";
 
-export default function NovoServicoPage() {
+function NovoInner() {
   const { ready, expired } = useSessionGuard();
   if (expired) return <SessionExpired />;
   if (!ready) {
@@ -14,4 +15,18 @@ export default function NovoServicoPage() {
     );
   }
   return <ServiceForm mode="create" />;
+}
+
+export default function NovoServicoPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="page">
+          <Skeletons />
+        </main>
+      }
+    >
+      <NovoInner />
+    </Suspense>
+  );
 }

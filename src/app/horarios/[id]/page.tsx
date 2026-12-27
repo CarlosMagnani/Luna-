@@ -1,15 +1,17 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { AppointmentForm } from "@/components/AppointmentForm";
 import { Banner, SessionExpired, Skeletons, useSessionGuard } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import type { Appointment } from "@/lib/types";
 
-export default function EditarHorarioPage() {
+function EditarInner() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const params = useSearchParams();
+  const cliente = params.get("cliente") || undefined;
   const { ready, expired } = useSessionGuard();
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,8 +48,23 @@ export default function EditarHorarioPage() {
     <AppointmentForm
       mode="edit"
       appointment={appointment}
+      initialClientId={cliente}
       backHref="/"
       backLabel="Dia"
     />
+  );
+}
+
+export default function EditarHorarioPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="page">
+          <Skeletons />
+        </main>
+      }
+    >
+      <EditarInner />
+    </Suspense>
   );
 }

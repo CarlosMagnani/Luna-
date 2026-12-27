@@ -18,7 +18,7 @@ export default function ServicosPage() {
       const data = await api<{ services: Service[] }>("/api/services");
       setServices(data.services);
     } catch (err) {
-      setServices([]);
+      setServices(null);
       setError(err instanceof ApiError ? err.message : "Não foi possível carregar. Tente de novo.");
     }
   }, []);
@@ -34,9 +34,9 @@ export default function ServicosPage() {
       <main className="page">
         <h1 className="title">Serviços</h1>
         {error ? <Banner message={error} onRetry={() => void load()} /> : null}
-        {!ready || services === null ? (
+        {!ready || (services === null && !error) ? (
           <Skeletons />
-        ) : services.length === 0 ? (
+        ) : services === null ? null : services.length === 0 ? (
           <EmptyState
             title="Nenhum serviço ainda"
             body="Cadastre duração e preço antes de marcar horários."

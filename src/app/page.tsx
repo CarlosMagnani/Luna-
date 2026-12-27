@@ -27,7 +27,7 @@ function DiaInner() {
       const data = await api<{ appointments: DayAppointment[] }>(`/api/appointments?data=${date}`);
       setItems(data.appointments);
     } catch (err) {
-      setItems([]);
+      setItems(null);
       setError(err instanceof ApiError ? err.message : "Não foi possível carregar. Tente de novo.");
     }
   }, [date]);
@@ -96,9 +96,9 @@ function DiaInner() {
         ) : null}
         {nextLine ? <p className="next-line">{nextLine}</p> : null}
         {error ? <Banner message={error} onRetry={() => void load()} /> : null}
-        {!ready || items === null ? (
+        {!ready || (items === null && !error) ? (
           <Skeletons />
-        ) : items.length === 0 ? (
+        ) : items === null ? null : items.length === 0 ? (
           <EmptyState
             title="Nenhum horário neste dia"
             body="Marque o primeiro atendimento."

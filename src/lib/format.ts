@@ -20,13 +20,22 @@ export function formatPrice(cents: number): string {
 }
 
 export function parsePriceToCents(raw: string): number | null {
-  const trimmed = raw.trim();
+  const trimmed = raw.trim().replace(/\s/g, "");
   if (!trimmed) return null;
-  const normalized = trimmed.replace(/\s/g, "").replace(/\./g, "").replace(",", ".");
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized) && !/^\d+\.\d+$/.test(normalized)) {
-    if (!/^\d+([.,]\d{1,2})?$/.test(trimmed.replace(/\s/g, ""))) return null;
+  let normalized: string | null = null;
+  if (trimmed.includes(",")) {
+    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(trimmed) || /^\d+(,\d{1,2})?$/.test(trimmed)) {
+      normalized = trimmed.replace(/\./g, "").replace(",", ".");
+    }
+  } else if (/^\d+\.\d{1,2}$/.test(trimmed)) {
+    normalized = trimmed;
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(trimmed)) {
+    normalized = trimmed.replace(/\./g, "");
+  } else if (/^\d+$/.test(trimmed)) {
+    normalized = trimmed;
   }
-  const n = Number(trimmed.replace(/\s/g, "").replace(/\./g, "").replace(",", "."));
+  if (normalized === null) return null;
+  const n = Number(normalized);
   if (!Number.isFinite(n) || n < 0) return null;
   return Math.round(n * 100);
 }

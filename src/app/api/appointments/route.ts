@@ -5,7 +5,7 @@ import {
   getService,
   listDayAppointments,
 } from "@/lib/repo";
-import { clockOf, fromSaoPaulo, isQuarterHour, todayIsoDate } from "@/lib/time";
+import { clockOf, clockStart, fromSaoPaulo, todayIsoDate } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -32,11 +32,12 @@ export async function POST(request: Request) {
     const clientId = typeof body.clientId === "string" ? body.clientId : "";
     const serviceId = typeof body.serviceId === "string" ? body.serviceId : "";
     const date = typeof body.date === "string" ? body.date : "";
-    const start = typeof body.start === "string" ? body.start : "";
+    const startRaw = typeof body.start === "string" ? body.start : "";
+    const start = clockStart(startRaw);
     if (!clientId) return json({ error: "Preencha Cliente.", field: "client" }, 400);
     if (!serviceId) return json({ error: "Preencha Serviço.", field: "service" }, 400);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: "Preencha Data.", field: "date" }, 400);
-    if (!/^\d{2}:\d{2}$/.test(start) || !isQuarterHour(start)) {
+    if (!start) {
       return json({ error: "Preencha Início.", field: "start" }, 400);
     }
     const client = await getClient(clientId);

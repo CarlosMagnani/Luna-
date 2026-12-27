@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
 import { Banner, ConfirmSheet } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -15,6 +15,14 @@ export function ServiceForm({
   service?: Service;
 }) {
   const router = useRouter();
+  const params = useSearchParams();
+  const retorno = params.get("retorno");
+  const leaveHref = retorno || "/servicos";
+  const leaveLabel = retorno?.startsWith("/horarios/novo")
+    ? "Novo horário"
+    : retorno?.startsWith("/horarios/")
+      ? "Editar horário"
+      : "Serviços";
   const [name, setName] = useState(service?.name ?? "");
   const [duration, setDuration] = useState(service ? String(service.durationMinutes) : "");
   const [price, setPrice] = useState(
@@ -59,7 +67,7 @@ export function ServiceForm({
       } else {
         await api(`/api/services/${service?.id}`, { method: "PATCH", body: JSON.stringify(payload) });
       }
-      router.push("/servicos");
+      router.push(leaveHref);
     } catch (err) {
       if (err instanceof ApiError && err.field === "name") setErrors({ name: err.message });
       else if (err instanceof ApiError && err.field === "duration") setErrors({ duration: err.message });
@@ -76,9 +84,9 @@ export function ServiceForm({
         <button
           type="button"
           className="btn ghost"
-          onClick={() => (dirty ? setConfirm(true) : router.push("/servicos"))}
+          onClick={() => (dirty ? setConfirm(true) : router.push(leaveHref))}
         >
-          ‹ Serviços
+          ‹ {leaveLabel}
         </button>
         <div className="center">{mode === "create" ? "Novo serviço" : "Editar serviço"}</div>
         <div />
@@ -125,7 +133,7 @@ export function ServiceForm({
           title="Descartar alterações?"
           confirmLabel="Descartar"
           dismissLabel="Continuar editando"
-          onConfirm={() => router.push("/servicos")}
+          onConfirm={() => router.push(leaveHref)}
           onDismiss={() => setConfirm(false)}
         />
       ) : null}

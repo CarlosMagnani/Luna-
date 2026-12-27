@@ -1,13 +1,13 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { ServiceForm } from "@/components/ServiceForm";
 import { Banner, SessionExpired, Skeletons, useSessionGuard } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import type { Service } from "@/lib/types";
 
-export default function EditarServicoPage() {
+function EditarInner() {
   const { id } = useParams<{ id: string }>();
   const { ready, expired } = useSessionGuard();
   const [service, setService] = useState<Service | null>(null);
@@ -36,4 +36,18 @@ export default function EditarServicoPage() {
     );
   }
   return <ServiceForm mode="edit" service={service} />;
+}
+
+export default function EditarServicoPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="page">
+          <Skeletons />
+        </main>
+      }
+    >
+      <EditarInner />
+    </Suspense>
+  );
 }

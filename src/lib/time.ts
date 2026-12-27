@@ -159,6 +159,13 @@ export function snapTime(time: string): string {
   return `${String(h).padStart(2, "0")}:${String(snapped).padStart(2, "0")}`;
 }
 
+export function clockStart(value: string): string | null {
+  const match = value.trim().match(/^(\d{2}):(\d{2})(?::\d{2})?$/);
+  if (!match) return null;
+  const hhmm = `${match[1]}:${match[2]}`;
+  return isQuarterHour(hhmm) ? hhmm : null;
+}
+
 export function isQuarterHour(time: string): boolean {
   const m = Number(time.split(":")[1]);
   return m === 0 || m === 15 || m === 30 || m === 45;

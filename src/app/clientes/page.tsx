@@ -19,7 +19,7 @@ export default function ClientesPage() {
       const data = await api<{ clients: Client[] }>("/api/clients");
       setClients(data.clients);
     } catch (err) {
-      setClients([]);
+      setClients(null);
       setError(err instanceof ApiError ? err.message : "Não foi possível carregar. Tente de novo.");
     }
   }, []);
@@ -56,9 +56,9 @@ export default function ClientesPage() {
             aria-label="Buscar cliente"
           />
         </div>
-        {!ready || clients === null ? (
+        {!ready || (clients === null && !error) ? (
           <Skeletons />
-        ) : clients.length === 0 ? (
+        ) : clients === null ? null : clients.length === 0 ? (
           <EmptyState
             title="Nenhuma cliente ainda"
             body="Cadastre a primeira para marcar horários."

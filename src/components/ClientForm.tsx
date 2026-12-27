@@ -21,6 +21,12 @@ export function ClientForm({
   const router = useRouter();
   const params = useSearchParams();
   const retorno = params.get("retorno");
+  const leaveHref = retorno || backHref;
+  const leaveLabel = retorno?.startsWith("/horarios/novo")
+    ? "Novo horário"
+    : retorno?.startsWith("/horarios/")
+      ? "Editar horário"
+      : backLabel;
   const [name, setName] = useState(client?.name ?? "");
   const [phone, setPhone] = useState(client?.phone ? formatPhone(client.phone) : "");
   const [notes, setNotes] = useState(client?.notes ?? "");
@@ -36,7 +42,7 @@ export function ClientForm({
 
   const goBack = () => {
     if (dirty) setConfirm(true);
-    else router.push(backHref);
+    else router.push(leaveHref);
   };
 
   async function onSubmit(event: FormEvent) {
@@ -76,7 +82,7 @@ export function ClientForm({
     <>
       <header className="header stack-header">
         <button type="button" className="btn ghost" onClick={goBack}>
-          ‹ {backLabel}
+          ‹ {leaveLabel}
         </button>
         <div className="center">{mode === "create" ? "Nova cliente" : "Editar cliente"}</div>
         <div />
@@ -121,7 +127,7 @@ export function ClientForm({
           title="Descartar alterações?"
           confirmLabel="Descartar"
           dismissLabel="Continuar editando"
-          onConfirm={() => router.push(backHref)}
+          onConfirm={() => router.push(leaveHref)}
           onDismiss={() => setConfirm(false)}
         />
       ) : null}
