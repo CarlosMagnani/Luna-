@@ -78,7 +78,7 @@ export function AppointmentForm({
     if (mode === "create") {
       return Boolean(
         clientId !== (initialClientId ?? "") ||
-          serviceId ||
+          serviceId !== (initialServiceId ?? "") ||
           date !== (initialDate || todayIsoDate()) ||
           hhmm(start) !== initialStartValue,
       );
@@ -90,7 +90,7 @@ export function AppointmentForm({
       date !== isoDateOf(appointment.startsAt) ||
       start !== clockOf(appointment.startsAt)
     );
-  }, [mode, clientId, serviceId, date, start, appointment, initialClientId, initialDate, initialStartValue]);
+  }, [mode, clientId, serviceId, date, start, appointment, initialClientId, initialServiceId, initialDate, initialStartValue]);
 
   const filteredClients = useMemo(() => {
     if (!clients) return [];
