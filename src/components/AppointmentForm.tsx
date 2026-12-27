@@ -81,7 +81,8 @@ export function AppointmentForm({
     if (!clients) return [];
     const q = fold(query.trim());
     if (!q) return clients;
-    return clients.filter((c) => fold(c.name).includes(q) || c.phone.includes(query.replace(/\D/g, "")));
+    const digits = query.replace(/\D/g, "");
+    return clients.filter((c) => fold(c.name).includes(q) || (digits.length > 0 && c.phone.includes(digits)));
   }, [clients, query]);
 
   async function onSubmit(event: FormEvent) {

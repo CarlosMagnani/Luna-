@@ -1,7 +1,6 @@
 import { json, requireOperator } from "@/lib/auth";
 import {
   createAppointment,
-  findOverlap,
   getClient,
   getService,
   listDayAppointments,
@@ -45,8 +44,15 @@ export async function POST(request: Request) {
     if (!client) return json({ error: "Preencha Cliente.", field: "client" }, 400);
     if (!service) return json({ error: "Preencha Serviço.", field: "service" }, 400);
     const startsAt = fromSaoPaulo(date, start);
-    const overlap = await findOverlap(startsAt, service.durationMinutes);
-    if (overlap) {
+    const saved = await createAppointment({
+      clientId,
+      serviceId,
+      startsAt,
+      durationMinutes: service.durationMinutes,
+      priceCents: service.priceCents,
+    });
+    if ("overlap" in saved) {
+      const { overlap } = saved;
       const end = clockOf(
         new Date(new Date(overlap.startsAt).getTime() + overlap.durationMinutes * 60000).toISOString(),
       );
@@ -57,14 +63,7 @@ export async function POST(request: Request) {
         409,
       );
     }
-    const appointment = await createAppointment({
-      clientId,
-      serviceId,
-      startsAt,
-      durationMinutes: service.durationMinutes,
-      priceCents: service.priceCents,
-    });
-    return json({ appointment }, 201);
+    return json({ appointment: saved.appointment }, 201);
   } catch {
     return json({ error: "Não foi possível salvar. Tente de novo." }, 500);
   }

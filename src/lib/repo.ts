@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { sql } from "./db";
+import { sql, withTransaction, type QueryFn } from "./db";
 import { collator } from "./format";
 import { addMinutes, dayBounds, toSaoPauloIso } from "./time";
 import type { Appointment, Client, ClientVisit, DayAppointment, Service } from "./types";
@@ -190,13 +190,16 @@ export async function listClientVisits(clientId: string): Promise<ClientVisit[]>
   }));
 }
 
-export async function findOverlap(
+export type Overlap = { clientName: string; startsAt: string; durationMinutes: number };
+
+async function findOverlapWith(
+  query: QueryFn,
   startsAt: Date,
   durationMinutes: number,
   ignoreId?: string,
-): Promise<{ clientName: string; startsAt: string; durationMinutes: number } | null> {
+): Promise<Overlap | null> {
   const end = new Date(startsAt.getTime() + durationMinutes * 60000);
-  const rows = await sql<AppointmentRow & { client_name: string }>(
+  const rows = await query<AppointmentRow & { client_name: string }>(
     `select a.*, c.name as client_name
      from appointments a
      join clients c on c.id = a.client_id
@@ -223,27 +226,32 @@ export async function createAppointment(input: {
   startsAt: Date;
   durationMinutes: number;
   priceCents: number;
-}): Promise<Appointment> {
-  const now = new Date();
-  const id = randomUUID();
-  await sql(
-    `insert into appointments
-      (id, client_id, service_id, starts_at, duration_minutes, price_cents, status, created_at, updated_at)
-     values ($1, $2, $3, $4, $5, $6, 'scheduled', $7, $8)`,
-    [
-      id,
-      input.clientId,
-      input.serviceId,
-      input.startsAt.toISOString(),
-      input.durationMinutes,
-      input.priceCents,
-      now.toISOString(),
-      now.toISOString(),
-    ],
-  );
-  const created = await getAppointment(id);
-  if (!created) throw new Error("appointment insert failed");
-  return created;
+}): Promise<{ appointment: Appointment } | { overlap: Overlap }> {
+  return withTransaction(async (query) => {
+    await query("select pg_advisory_xact_lock(8142291)");
+    const overlap = await findOverlapWith(query, input.startsAt, input.durationMinutes);
+    if (overlap) return { overlap };
+    const now = new Date();
+    const id = randomUUID();
+    await query(
+      `insert into appointments
+        (id, client_id, service_id, starts_at, duration_minutes, price_cents, status, created_at, updated_at)
+       values ($1, $2, $3, $4, $5, $6, 'scheduled', $7, $8)`,
+      [
+        id,
+        input.clientId,
+        input.serviceId,
+        input.startsAt.toISOString(),
+        input.durationMinutes,
+        input.priceCents,
+        now.toISOString(),
+        now.toISOString(),
+      ],
+    );
+    const rows = await query<AppointmentRow>("select * from appointments where id = $1", [id]);
+    if (!rows[0]) throw new Error("appointment insert failed");
+    return { appointment: mapAppointment(rows[0]) };
+  });
 }
 
 export async function updateAppointment(
@@ -255,23 +263,35 @@ export async function updateAppointment(
     durationMinutes: number;
     priceCents: number;
   },
-): Promise<Appointment | null> {
-  const now = new Date();
-  await sql(
-    `update appointments
-     set client_id = $2, service_id = $3, starts_at = $4, duration_minutes = $5, price_cents = $6, updated_at = $7
-     where id = $1 and status = 'scheduled'`,
-    [
-      id,
-      input.clientId,
-      input.serviceId,
-      input.startsAt.toISOString(),
-      input.durationMinutes,
-      input.priceCents,
-      now.toISOString(),
-    ],
-  );
-  return getAppointment(id);
+): Promise<{ appointment: Appointment } | { overlap: Overlap } | null> {
+  return withTransaction(async (query) => {
+    await query("select pg_advisory_xact_lock(8142291)");
+    const existing = await query<AppointmentRow>(
+      "select * from appointments where id = $1 and status = 'scheduled'",
+      [id],
+    );
+    if (!existing[0]) return null;
+    const overlap = await findOverlapWith(query, input.startsAt, input.durationMinutes, id);
+    if (overlap) return { overlap };
+    const now = new Date();
+    await query(
+      `update appointments
+       set client_id = $2, service_id = $3, starts_at = $4, duration_minutes = $5, price_cents = $6, updated_at = $7
+       where id = $1 and status = 'scheduled'`,
+      [
+        id,
+        input.clientId,
+        input.serviceId,
+        input.startsAt.toISOString(),
+        input.durationMinutes,
+        input.priceCents,
+        now.toISOString(),
+      ],
+    );
+    const rows = await query<AppointmentRow>("select * from appointments where id = $1", [id]);
+    if (!rows[0]) return null;
+    return { appointment: mapAppointment(rows[0]) };
+  });
 }
 
 export async function cancelAppointment(id: string): Promise<Appointment | null> {

@@ -1,6 +1,5 @@
 import { json, requireOperator } from "@/lib/auth";
 import {
-  findOverlap,
   getAppointment,
   getClient,
   getService,
@@ -54,8 +53,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         ? { durationMinutes: existing.durationMinutes, priceCents: existing.priceCents }
         : { durationMinutes: service.durationMinutes, priceCents: service.priceCents };
     const startsAt = fromSaoPaulo(date, start);
-    const overlap = await findOverlap(startsAt, snapshot.durationMinutes, id);
-    if (overlap) {
+    const saved = await updateAppointment(id, {
+      clientId,
+      serviceId,
+      startsAt,
+      durationMinutes: snapshot.durationMinutes,
+      priceCents: snapshot.priceCents,
+    });
+    if (!saved) return json({ error: "Página não encontrada." }, 404);
+    if ("overlap" in saved) {
+      const { overlap } = saved;
       const end = clockOf(
         new Date(new Date(overlap.startsAt).getTime() + overlap.durationMinutes * 60000).toISOString(),
       );
@@ -66,14 +73,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         409,
       );
     }
-    const appointment = await updateAppointment(id, {
-      clientId,
-      serviceId,
-      startsAt,
-      durationMinutes: snapshot.durationMinutes,
-      priceCents: snapshot.priceCents,
-    });
-    return json({ appointment });
+    return json({ appointment: saved.appointment });
   } catch {
     return json({ error: "Não foi possível salvar. Tente de novo." }, 500);
   }
