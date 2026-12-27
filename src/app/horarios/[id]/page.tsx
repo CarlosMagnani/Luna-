@@ -12,6 +12,9 @@ function EditarInner() {
   const router = useRouter();
   const params = useSearchParams();
   const cliente = params.get("cliente") || undefined;
+  const data = params.get("data") || undefined;
+  const inicio = params.get("inicio") || undefined;
+  const servico = params.get("servico") || undefined;
   const { ready, expired } = useSessionGuard();
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +52,9 @@ function EditarInner() {
       mode="edit"
       appointment={appointment}
       initialClientId={cliente}
+      initialServiceId={servico}
+      initialDate={data}
+      initialStart={inicio}
       backHref="/"
       backLabel="Dia"
     />

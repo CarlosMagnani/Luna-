@@ -20,6 +20,7 @@ export function AppointmentForm({
   initialDate,
   initialStart,
   initialClientId,
+  initialServiceId,
   backHref,
   backLabel,
 }: {
@@ -28,6 +29,7 @@ export function AppointmentForm({
   initialDate?: string;
   initialStart?: string;
   initialClientId?: string;
+  initialServiceId?: string;
   backHref: string;
   backLabel: string;
 }) {
@@ -36,10 +38,12 @@ export function AppointmentForm({
   const [services, setServices] = useState<Service[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [clientId, setClientId] = useState(initialClientId ?? appointment?.clientId ?? "");
-  const [serviceId, setServiceId] = useState(appointment?.serviceId ?? "");
-  const [date, setDate] = useState(appointment ? isoDateOf(appointment.startsAt) : initialDate || todayIsoDate());
+  const [serviceId, setServiceId] = useState(initialServiceId ?? appointment?.serviceId ?? "");
+  const [date, setDate] = useState(
+    initialDate || (appointment ? isoDateOf(appointment.startsAt) : todayIsoDate()),
+  );
   const initialStartValue = hhmm(
-    appointment ? clockOf(appointment.startsAt) : initialStart || defaultStart(initialDate || todayIsoDate()),
+    initialStart || (appointment ? clockOf(appointment.startsAt) : defaultStart(initialDate || todayIsoDate())),
   );
   const [start, setStart] = useState(initialStartValue);
   const [picker, setPicker] = useState<"client" | "service" | null>(null);
@@ -143,11 +147,14 @@ export function AppointmentForm({
     }
   }
 
+  const bookingQuery = new URLSearchParams({ data: date, inicio: hhmm(start) });
+  if (clientId) bookingQuery.set("cliente", clientId);
+  if (serviceId) bookingQuery.set("servico", serviceId);
   const retorno =
     mode === "edit" && appointment
-      ? `/horarios/${appointment.id}${clientId ? `?cliente=${clientId}` : ""}`
-      : `/horarios/novo?data=${date}&inicio=${hhmm(start)}${clientId ? `&cliente=${clientId}` : ""}`;
-  const firstRunReturn = `/horarios/novo?data=${date}&inicio=${hhmm(start)}`;
+      ? `/horarios/${appointment.id}?${bookingQuery.toString()}`
+      : `/horarios/novo?${bookingQuery.toString()}`;
+  const firstRunReturn = `/horarios/novo?${bookingQuery.toString()}`;
 
   if (loadError) {
     return (

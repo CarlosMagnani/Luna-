@@ -5,6 +5,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { Banner, ConfirmSheet } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { digitsOnly, formatPhone } from "@/lib/format";
+import { safeReturnPath, withCliente } from "@/lib/return-path";
 import type { Client } from "@/lib/types";
 
 export function ClientForm({
@@ -20,11 +21,11 @@ export function ClientForm({
 }) {
   const router = useRouter();
   const params = useSearchParams();
-  const retorno = params.get("retorno");
+  const retorno = safeReturnPath(params.get("retorno"), "");
   const leaveHref = retorno || backHref;
-  const leaveLabel = retorno?.startsWith("/horarios/novo")
+  const leaveLabel = retorno.startsWith("/horarios/novo")
     ? "Novo horário"
-    : retorno?.startsWith("/horarios/")
+    : retorno.startsWith("/horarios/")
       ? "Editar horário"
       : backLabel;
   const [name, setName] = useState(client?.name ?? "");
@@ -64,9 +65,7 @@ export function ClientForm({
               body: JSON.stringify(payload),
             });
       if (retorno) {
-        const url = new URL(retorno, window.location.origin);
-        url.searchParams.set("cliente", data.client.id);
-        router.push(`${url.pathname}${url.search}`);
+        router.push(withCliente(retorno, data.client.id));
       } else {
         router.push(`/clientes/${data.client.id}`);
       }

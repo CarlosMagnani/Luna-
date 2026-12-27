@@ -13,6 +13,7 @@ function NovoInner() {
   const cliente = params.get("cliente") || undefined;
   const data = params.get("data") || undefined;
   const inicio = params.get("inicio") || undefined;
+  const servico = params.get("servico") || undefined;
   const [clientName, setClientName] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,6 +39,7 @@ function NovoInner() {
       initialDate={data}
       initialStart={inicio}
       initialClientId={cliente}
+      initialServiceId={servico}
       backHref={fromClient && cliente ? `/clientes/${cliente}` : data ? `/?data=${data}` : "/"}
       backLabel={fromClient ? clientName || "Cliente" : "Dia"}
     />

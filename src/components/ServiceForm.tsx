@@ -5,6 +5,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { Banner, ConfirmSheet } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { parsePriceToCents } from "@/lib/format";
+import { safeReturnPath } from "@/lib/return-path";
 import type { Service } from "@/lib/types";
 
 export function ServiceForm({
@@ -16,11 +17,11 @@ export function ServiceForm({
 }) {
   const router = useRouter();
   const params = useSearchParams();
-  const retorno = params.get("retorno");
+  const retorno = safeReturnPath(params.get("retorno"), "");
   const leaveHref = retorno || "/servicos";
-  const leaveLabel = retorno?.startsWith("/horarios/novo")
+  const leaveLabel = retorno.startsWith("/horarios/novo")
     ? "Novo horário"
-    : retorno?.startsWith("/horarios/")
+    : retorno.startsWith("/horarios/")
       ? "Editar horário"
       : "Serviços";
   const [name, setName] = useState(service?.name ?? "");
